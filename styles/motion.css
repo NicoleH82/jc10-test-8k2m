@@ -1,0 +1,114 @@
+/* ============================================================
+   動畫（暫用版）
+   - 場景的階段由 JS 寫在 .scene 的 data-phase：ready／frying／serving
+   - 動畫只是「呈現」，成績與計時完全由 JS 決定（scripts/game.js），與這裡無關
+   - v0.1.1：計時起點是玩家按下「下鍋！」的瞬間（同一刻 data-phase 變成 frying）。
+     入鍋動畫（雞蛋落下、蛋殼散開、蛋白攤開）只是計時開始後的短暫視覺回饋，
+     不會擋住「起鍋！」，也不是計時起點；用不用動畫、動畫多長，成績都一樣。
+   - 煎蛋中的視覺：只有「緩慢、連續、單向」的熟度變化，不設階段、不會在第 10 秒附近有任何變化
+   - 氣泡週期刻意用 1.7／2.3／3.1／4.3 秒（都不是 10 的因數），避免玩家靠重複節奏推算秒數
+   - 動態偏好：系統設定「減少動態效果」或 DEV 面板強制開啟時（html 加上 force-reduce-motion）
+     只保留最簡單的換圖，不做位移、縮放與氣泡；入鍋當下仍立即換成「蛋白蛋黃在鍋中」的清楚畫面
+   - v0.3.0：正式美術。五張圖層共用 1200 × 1200 的透明畫布，鍋心在 (600, 600)，所以不需要對位或縮放；
+     氣泡與油花的位置（styles/main.css）是依新鍋子與蛋白形狀量測後重新選的；起鍋滑出的距離也縮短，蛋不會在還看得見時被畫面邊緣切掉。
+   ============================================================ */
+
+/* 各階段預設：只有鍋子看得到 */
+.layer--whole, .layer--shell, .food { visibility: hidden; }
+
+/* ---- 準備狀態：完整的雞蛋停在鍋子上方，等玩家按下「下鍋！」（不限等待時間，也不會自己動） ---- */
+.scene[data-phase="ready"] .layer--whole {
+  visibility: visible;
+  transform: translateY(-30%) rotate(-4deg);
+}
+
+/* ---- 按下「下鍋！」的瞬間：整顆蛋立刻落入鍋中（約 0.2 秒），落到鍋面後消失，換成煎蛋 ---- */
+.scene[data-phase="frying"] .layer--whole {
+  visibility: visible;
+  animation: egg-drop 220ms cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+@keyframes egg-drop {
+  0%   { opacity: 1; transform: translateY(-30%) rotate(-4deg); }
+  85%  { opacity: 1; transform: translateY(0) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(0) rotate(0deg); }
+}
+
+/* ---- 煎蛋中：蛋殼散開、蛋白蛋黃彈出，之後只有緩慢熟度變化 ---- */
+.scene[data-phase="frying"] .layer--shell,
+.scene[data-phase="serving"] .layer--shell { visibility: visible; animation: shell-away 780ms ease-out both; }
+@keyframes shell-away {            /* 前 180ms（蛋落下的時間）不顯示，之後散開並淡出 */
+  0%, 23% { opacity: 0; transform: translateY(0) scale(1); }
+  24%     { opacity: 1; transform: translateY(0) scale(1); }
+  100%    { opacity: 0; transform: translateY(16%) scale(1.4); }
+}
+
+.scene[data-phase="frying"] .food,
+.scene[data-phase="serving"] .food { visibility: visible; }
+
+.scene[data-phase="frying"] .layer--white,
+.scene[data-phase="serving"] .layer--white { animation: pop 240ms ease-out 160ms both; }
+.scene[data-phase="frying"] .layer--yolk,
+.scene[data-phase="serving"] .layer--yolk { animation: pop 240ms ease-out 230ms both; }
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* 熟度：30 秒內由蛋白原色緩慢轉為微焦（單向、線性、幅度小；階段 0 核准的「連續漸變」） */
+.scene[data-phase="frying"] .layer--white img,
+.scene[data-phase="serving"] .layer--white img { animation: doneness 30s linear forwards; }
+@keyframes doneness {
+  from { filter: sepia(0) brightness(1); }
+  to   { filter: sepia(0.65) brightness(0.93); }
+}
+
+/* 油泡：不規則週期（非 10 的因數） */
+.scene[data-phase="frying"] .bubble--1 { animation: bubble 1.7s ease-in-out infinite; }
+.scene[data-phase="frying"] .bubble--2 { animation: bubble 2.3s ease-in-out 0.4s infinite; }
+.scene[data-phase="frying"] .bubble--3 { animation: bubble 3.1s ease-in-out 0.9s infinite; }
+.scene[data-phase="frying"] .bubble--4 { animation: bubble 4.3s ease-in-out 1.3s infinite; }
+@keyframes bubble {
+  0%   { opacity: 0;   transform: scale(0.5); }
+  45%  { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0;   transform: scale(1.4); }
+}
+/* 油花（v0.3.0）：鍋面上偶爾濺起的小油點。週期 2.9／3.7／5.1 秒，同樣都不是 10 的因數；位置不規則，也沒有任何與第 10 秒有關的變化 */
+.scene[data-phase="frying"] .oil--1 { animation: oil 2.9s ease-out 0.6s infinite; }
+.scene[data-phase="frying"] .oil--2 { animation: oil 3.7s ease-out 1.7s infinite; }
+.scene[data-phase="frying"] .oil--3 { animation: oil 5.1s ease-out 2.4s infinite; }
+@keyframes oil {
+  0%   { opacity: 0;    transform: translate(0, 0) scale(0.4); }
+  25%  { opacity: 0.85; transform: translate(0, -60%) scale(1); }
+  100% { opacity: 0;    transform: translate(0, 40%) scale(0.7); }
+}
+
+/* ---- 起鍋中：整盤蛋往上方滑出並淡出（動畫不計入成績；成績已在按下的瞬間鎖定） ---- */
+.scene[data-phase="serving"] .food { animation: serve-out var(--serve-ms) ease-in both; }
+@keyframes serve-out {
+  0%   { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-24%) scale(0.92); }
+}
+
+/* ---- 減少動態效果（系統設定或 DEV 強制） ----
+   不做位移、縮放、氣泡；入鍋當下直接換成「蛋白蛋黃已在鍋中」的畫面（整顆蛋立刻消失、蛋殼不顯示），
+   計時起點、操作流程與評分規則完全相同。熟度的緩慢轉色保留。 */
+@media (prefers-reduced-motion: reduce) {
+  /* v0.2.0：設定裡選「一般動態」時（html 會有 force-normal-motion），忽略系統的「減少動態效果」 */
+  html:not(.force-normal-motion) .scene .layer--whole, html:not(.force-normal-motion) .scene .layer--shell, html:not(.force-normal-motion) .scene .food,
+  html:not(.force-normal-motion) .scene .layer--white, html:not(.force-normal-motion) .scene .layer--yolk, html:not(.force-normal-motion) .scene .bubble, html:not(.force-normal-motion) .scene .oil { animation: none !important; }
+  html:not(.force-normal-motion) .scene .bubble, html:not(.force-normal-motion) .scene .oil { display: none; }
+  html:not(.force-normal-motion) .scene[data-phase="frying"] .layer--whole, html:not(.force-normal-motion) .scene[data-phase="serving"] .layer--whole { visibility: hidden !important; }
+  html:not(.force-normal-motion) .scene .layer--shell { visibility: hidden !important; }
+}
+html.force-reduce-motion .scene .layer--whole,
+html.force-reduce-motion .scene .layer--shell,
+html.force-reduce-motion .scene .food,
+html.force-reduce-motion .scene .layer--white,
+html.force-reduce-motion .scene .layer--yolk,
+html.force-reduce-motion .scene .bubble,
+html.force-reduce-motion .scene .oil { animation: none !important; }
+html.force-reduce-motion .scene .bubble,
+html.force-reduce-motion .scene .oil { display: none; }
+html.force-reduce-motion .scene[data-phase="frying"] .layer--whole,
+html.force-reduce-motion .scene[data-phase="serving"] .layer--whole { visibility: hidden !important; }
+html.force-reduce-motion .scene .layer--shell { visibility: hidden !important; }

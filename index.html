@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF6EC">
+<!-- 分頁小圖示（正式素材 assets/brand/favicon.png）：網頁一載入就指定，不必等程式跑完；也避免瀏覽器自己去找 favicon.ico。
+     真正的路徑集中在 config/assets.js 的 brand.favicon，scripts/ui.js 啟動時會以設定檔為準；只換同名檔案時，這兩行不需要改。 -->
+<link rel="icon" type="image/png" href="assets/brand/favicon.png">
+<link rel="apple-touch-icon" href="assets/brand/favicon.png">
+<title>煎持10秒</title>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/main.css">
+<link rel="stylesheet" href="styles/motion.css">
+
+<!-- 啟動守門員：萬一設定檔壞掉或檔案不見，會顯示白話說明，而不是一片空白。請不要刪除。 -->
+<script>
+(function (w) {
+  'use strict';
+  var boot = w.__jcBoot = { errors: [], done: false, shown: false };
+
+  function describe(ev) {
+    var t = ev && ev.target;
+    if (t && t !== w && t.tagName) {
+      var u = t.src || t.href || '';
+      if (t.tagName === 'SCRIPT') { return { kind: 'load', file: shortName(u), line: 0, msg: '這個檔案載入失敗（找不到，或檔案名稱不對）' }; }
+      return null;   /* 圖片載入失敗由遊戲自己處理，不算致命錯誤 */
+    }
+    return { kind: 'run', file: shortName(ev.filename || ''), line: ev.lineno || 0, col: ev.colno || 0, msg: String(ev.message || '未知錯誤') };
+  }
+  function shortName(u) {
+    if (!u) { return ''; }
+    var s = String(u).split('?')[0].split('#')[0];
+    var m = s.match(/((?:config|scripts|dev|styles)\/[^\/]+)$/);
+    return m ? m[1] : s.split('/').pop();
+  }
+
+  w.addEventListener('error', function (ev) {
+    var d = describe(ev);
+    if (d) { boot.errors.push(d); if (boot.done) { return; } }
+  }, true);
+
+  /* 顯示致命錯誤面板（全部用 textContent，不會被檔案內容干擾） */
+  w.__jcShowFatal = function (headline, items, extraDetails) {
+    if (boot.shown) { return; }
+    boot.shown = true;
+    var doc = w.document;
+    var wrap = doc.createElement('div'); wrap.className = 'fatal'; wrap.setAttribute('role', 'alert');
+    var box = doc.createElement('div'); box.className = 'fatal__box'; wrap.appendChild(box);
+    function add(tag, text, cls) { var e = doc.createElement(tag); if (cls) { e.className = cls; } e.textContent = text; box.appendChild(e); return e; }
+    add('h1', headline || '遊戲暫時打不開');
+    add('p', '很可能是某個設定檔或程式檔被改壞了（例如少了一個逗號、引號，或檔案被刪除）。你的作品沒有壞，照下面做就能復原：');
+    var ol = doc.createElement('ol');
+    ['找到你修改之前的備份，或上一次下載的 ZIP。', '把「同名」的檔案複製回來，覆蓋現在這個檔案。', '重新整理這個頁面（或按下面的按鈕）。'].forEach(function (s) {
+      var li = doc.createElement('li'); li.textContent = s; ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    if (items && items.length) {
+      add('p', '可能出問題的地方：');
+      var ul = doc.createElement('ul');
+      items.forEach(function (s) { var li = doc.createElement('li'); li.textContent = s; ul.appendChild(li); });
+      box.appendChild(ul);
+      add('p', '想自己找原因：用文字編輯器打開上面提到的檔案，看看最近改過的地方是不是少了逗號、引號或括號。（直接雙擊開啟網頁時，瀏覽器不會告訴我們是第幾行，所以這裡只能指出是哪個檔案。）');
+    }
+    add('p', '還是不行的話，請把下面灰框裡的文字整段複製，連同你做了什麼一起回報：');
+    var lines = [];
+    boot.errors.forEach(function (e) {
+      if (!e.file && !e.line) { lines.push('[提示] 瀏覽器沒有提供錯誤的檔名與行號（直接雙擊開啟網頁時是正常的）。瀏覽器訊息：' + e.msg); }
+      else { lines.push('[' + e.kind + '] ' + (e.file || '(未知檔案)') + (e.line ? ' 第 ' + e.line + ' 行' : '') + '：' + e.msg); }
+    });
+    if (extraDetails) { lines.push(String(extraDetails)); }
+    lines.push('瀏覽器：' + (w.navigator && w.navigator.userAgent || '未知'));
+    add('pre', lines.join('\n'));
+    var b = doc.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '重新整理頁面';
+    b.addEventListener('click', function () { w.location.reload(); });
+    box.appendChild(b);
+    (doc.body || doc.documentElement).appendChild(wrap);
+  };
+
+  boot.ok = function () { boot.done = true; };
+
+  /* 5 秒內沒有順利啟動，就顯示說明 */
+  w.setTimeout(function () {
+    if (!boot.done) { w.__jcShowFatal('遊戲沒有順利啟動', boot.errors.map(function (e) { return (e.file || '未知檔案') + (e.line ? '（第 ' + e.line + ' 行）' : ''); }), ''); }
+  }, 5000);
+})(window);
+</script>
+</head>
+<body>
+
+<noscript>
+  <div class="fatal"><div class="fatal__box">
+    <h1>需要開啟 JavaScript</h1>
+    <p>這個小遊戲需要瀏覽器的 JavaScript 功能才能玩。請在瀏覽器設定中開啟後，重新整理頁面。</p>
+  </div></div>
+</noscript>
+
+<div class="app" id="app">
+  <!-- 螢幕閱讀器用的提示區：只說「下鍋、取消、結果」，絕不報任何秒數或時間 -->
+  <div id="live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ===== 首頁（獨立刊物封面） ===== -->
+  <section id="screen-home" class="screen home" hidden aria-labelledby="homeTitle">
+    <div class="mast">
+      <span class="mast__studio" id="homeStudio"></span>
+      <span class="mast__event" id="homeEvent"></span>
+    </div>
+    <h1 class="home__title" id="homeTitle" tabindex="-1">
+      <img class="home__logo" id="homeLogo" alt="" aria-hidden="true" draggable="false">
+      <span class="home__titletext" id="homeTitleText"></span>
+    </h1>
+    <p class="home__tagline" id="homeTagline"></p>
+    <div class="home__art">
+      <img class="home__hero" id="homeHero" alt="" draggable="false">
+    </div>
+
+    <div class="notice notice--soft js-store-notice" hidden></div>
+    <dl class="stats" id="homeStats">
+      <div class="stat"><dt class="stat__label" id="homeBestLabel"></dt><dd class="stat__val" id="homeBest"></dd></div>
+      <div class="stat"><dt class="stat__label" id="homeProgLabel"></dt><dd class="stat__val" id="homeProg"></dd></div>
+    </dl>
+
+    <button type="button" class="btn home__cta" id="btnStart"></button>
+    <div class="btnrow">
+      <button type="button" class="btn btn--secondary" id="btnHomeColl"></button>
+      <button type="button" class="btn btn--secondary" id="btnHomeSet"></button>
+    </div>
+
+    <section class="howto" aria-labelledby="howTitle">
+      <h2 class="howto__title" id="howTitle"></h2>
+      <ol class="how">
+        <li id="howStep1"></li>
+        <li id="howStep2"></li>
+        <li id="howStep3"></li>
+      </ol>
+      <p class="how__goal" id="howGoal"></p>
+      <p class="how__note" id="howNote"></p>
+    </section>
+    <p class="home__soon" id="homeSoon"></p>
+    <p class="home__footer"><span id="verLabel"></span><span class="tag-temp" id="tempBadge"></span></p>
+  </section>
+
+  <!-- ===== 挑戰畫面 ===== -->
+  <section id="screen-pan" class="screen pan" hidden aria-labelledby="panTitle">
+    <h2 class="sr-only" id="panTitle" tabindex="-1"></h2>
+    <div class="topbar">
+      <button type="button" class="linkbtn" id="btnBack"></button>
+      <button type="button" class="linkbtn topbar__sound" id="btnSound" aria-pressed="true"></button>
+    </div>
+
+    <div class="notice" id="noticeInterrupt" hidden></div>
+    <!-- 提示文字：三種狀態的文字疊在同一格，格子高度＝最高的那一種，所以切換狀態時按鈕與畫面絕不會位移（不論螢幕多窄、文字折成幾行） -->
+    <p class="pan-prompt stack" id="panPrompt" data-v="ready"><span data-v="ready"></span><span data-v="fry"></span><span data-v="serve"></span></p>
+    <p class="pan-hint stack" id="panHint" data-v="ready"><span data-v="ready"></span><span data-v="fry"></span><span data-v="serve"></span></p>
+
+    <div class="scene" id="scene" data-phase="ready">
+      <div class="scene__inner">
+        <div class="layer layer--pan"><img id="imgPan" alt="" draggable="false"></div>
+        <div class="food" id="food">
+          <div class="layer layer--white"><img id="imgWhite" alt="" draggable="false"></div>
+          <div class="layer layer--yolk"><img id="imgYolk" alt="" draggable="false"></div>
+          <span class="bubble bubble--1"></span><span class="bubble bubble--2"></span>
+          <span class="bubble bubble--3"></span><span class="bubble bubble--4"></span>
+          <span class="oil oil--1"></span><span class="oil oil--2"></span><span class="oil oil--3"></span>
+        </div>
+        <div class="layer layer--shell"><img id="imgShell" alt="" draggable="false"></div>
+        <div class="layer layer--whole"><img id="imgWhole" alt="" draggable="false"></div>
+      </div>
+    </div>
+
+    <!-- 單一主要按鈕：下鍋！→ 起鍋！→ 起鍋中……（同一個位置、同樣大小，玩家不必移動手指） -->
+    <div class="actions">
+      <button type="button" class="btn btn--main" id="btnMain" data-v="ready"></button>
+    </div>
+  </section>
+
+  <!-- ===== 結果頁（新春蛋籤） ===== -->
+  <section id="screen-result" class="screen result" hidden aria-labelledby="resultHead">
+    <p class="result__head" id="resultHead" tabindex="-1"></p>
+    <div class="notice" id="noticeAuto" hidden></div>
+
+    <article class="slip" id="slip">
+      <p class="slip__label"><span id="slipLabel"></span></p>
+      <div class="result__egg" id="resultEgg">
+        <img id="resultEggImg" alt="" draggable="false">
+        <div class="egg-fallback" id="resultEggFallback" aria-hidden="true"></div>
+      </div>
+      <p class="result__new" id="resNew" hidden></p>
+      <p class="result__no" id="resultNo"></p>
+      <h2 class="result__title" id="resultTitle"></h2>
+      <p class="result__name" id="resultName"></p>
+      <p class="result__time"><span id="resultTime"></span><span class="result__unit" id="resultUnit"></span></p>
+      <p class="result__error" id="resultError"></p>
+      <p class="result__best" id="resBest" hidden></p>
+
+      <div class="result__box">
+        <p class="result__label" id="labelComment"></p>
+        <p class="result__text" id="resultComment"></p>
+      </div>
+      <div class="result__box result__box--bless">
+        <p class="result__label" id="labelBlessing"></p>
+        <p class="result__text result__text--serif" id="resultBlessing"></p>
+      </div>
+    </article>
+
+    <div class="result__box result__box--ach" id="resAchBox" hidden>
+      <p class="result__label" id="resAchLabel"></p>
+      <ul class="ach-new" id="resAchList"></ul>
+    </div>
+
+    <p class="result__progress" id="resProgress"></p>
+    <p class="result__note" id="resNote" hidden></p>
+    <div class="notice notice--soft js-store-notice" hidden></div>
+
+    <!-- 「再煎一顆」固定在畫面底部：上面的新蛋、新成就提示再多，主要操作也不會被擠到看不見 -->
+    <div class="result__sticky">
+      <button type="button" class="btn" id="btnAgain"></button>
+    </div>
+    <div class="result__more">
+      <div class="btnrow">
+        <button type="button" class="btn btn--secondary" id="btnResColl"></button>
+        <button type="button" class="btn btn--secondary" id="btnResSet"></button>
+      </div>
+      <button type="button" class="btn btn--secondary" id="btnHome2"></button>
+    </div>
+  </section>
+
+  <!-- ===== 我的收藏（圖鑑／成就） ===== -->
+  <section id="screen-collection" class="screen coll" hidden aria-labelledby="collTitle">
+    <div class="topbar">
+      <button type="button" class="linkbtn" id="btnCollBack"></button>
+      <button type="button" class="linkbtn" id="btnCollSet"></button>
+    </div>
+    <h2 class="coll__title" id="collTitle" tabindex="-1"></h2>
+    <div class="notice notice--soft js-store-notice" hidden></div>
+    <dl class="stats stats--3">
+      <div class="stat"><dt class="stat__label" id="collBestLabel"></dt><dd class="stat__val" id="collBest"></dd></div>
+      <div class="stat"><dt class="stat__label" id="collTotalLabel"></dt><dd class="stat__val" id="collTotal"></dd></div>
+      <div class="stat"><dt class="stat__label" id="collProgLabel"></dt><dd class="stat__val" id="collProg"></dd></div>
+    </dl>
+    <p class="coll__note" id="collNote"></p>
+    <div class="tabs" role="tablist" id="collTabs">
+      <button type="button" role="tab" class="tab" id="tabEggs" aria-selected="true" aria-controls="panelEggs"></button>
+      <button type="button" role="tab" class="tab" id="tabAch" aria-selected="false" aria-controls="panelAch" tabindex="-1"></button>
+    </div>
+    <div role="tabpanel" id="panelEggs" aria-labelledby="tabEggs">
+      <ul class="stickers" id="eggGrid"></ul>
+      <button type="button" class="btn btn--secondary coll__bless" id="btnBlessReview" hidden></button>
+    </div>
+    <div role="tabpanel" id="panelAch" aria-labelledby="tabAch" hidden>
+      <p class="coll__sum" id="achSummary"></p>
+      <ul class="ach-list" id="achList"></ul>
+    </div>
+  </section>
+</div>
+
+<!-- ===== 對話視窗（太陽蛋資料、設定、重設確認、完整收藏祝福）：平常都是隱藏的，由 scripts/ui-collection.js 開關 ===== -->
+<div id="modalRoot">
+  <div class="modal" id="modal-detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
+    <div class="modal__panel">
+      <div class="detail__egg"><img id="detailImg" alt="" width="200" height="200"></div>
+      <p class="detail__no" id="detailNo"></p>
+      <h2 class="detail__title" id="detailTitle" tabindex="-1"></h2>
+      <p class="detail__name" id="detailName"></p>
+      <dl class="detail__list">
+        <dt id="detailRangeLabel"></dt><dd id="detailRange"></dd>
+        <dt id="detailCountLabel"></dt><dd id="detailCount"></dd>
+        <dt id="detailCommentLabel"></dt><dd id="detailComment"></dd>
+        <dt id="detailBlessLabel"></dt><dd id="detailBless"></dd>
+      </dl>
+      <button type="button" class="btn" id="btnDetailClose"></button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+    <div class="modal__panel">
+      <h2 class="modal__title" id="setTitle" tabindex="-1"></h2>
+
+      <div class="set__group">
+        <p class="set__label" id="setSoundLabel"></p>
+        <button type="button" class="switch" id="setSoundBtn" role="switch" aria-checked="true"></button>
+        <p class="set__note" id="setSoundNote"></p>
+      </div>
+
+      <fieldset class="set__group set__radios" id="setMotion">
+        <legend class="set__label" id="setMotionLabel"></legend>
+        <label class="radio"><input type="radio" name="motionPref" value="system"><span id="motionSystemLabel"></span></label>
+        <label class="radio"><input type="radio" name="motionPref" value="normal"><span id="motionNormalLabel"></span></label>
+        <label class="radio"><input type="radio" name="motionPref" value="reduced"><span id="motionReducedLabel"></span></label>
+      </fieldset>
+
+      <div class="set__group">
+        <p class="set__label" id="setRecordLabel"></p>
+        <p class="set__note" id="setRecordNote1"></p>
+        <p class="set__note" id="setRecordNote2"></p>
+        <button type="button" class="btn btn--danger" id="btnResetOpen"></button>
+      </div>
+
+      <p class="set__status" id="setStatus" role="status" aria-live="polite"></p>
+      <p class="set__ver" id="setVer"></p>
+      <button type="button" class="btn" id="btnSetClose"></button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-reset" role="alertdialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetBody" hidden>
+    <div class="modal__panel">
+      <h2 class="modal__title" id="resetTitle" tabindex="-1"></h2>
+      <p class="modal__body" id="resetBody"></p>
+      <p class="modal__body modal__alert" id="resetFail" role="alert" hidden></p>
+      <div class="btnrow">
+        <button type="button" class="btn btn--secondary" id="btnResetCancel"></button>
+        <button type="button" class="btn btn--danger" id="btnResetOk"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal modal--full" id="modal-bless" role="dialog" aria-modal="true" aria-labelledby="blessTitle" hidden>
+    <div class="modal__panel bless">
+      <img class="bless__mark" id="blessMark" alt="" draggable="false">
+      <ul class="bless__eggs" id="blessEggs" aria-hidden="true"></ul>
+      <h2 class="bless__title" id="blessTitle" tabindex="-1"></h2>
+      <p class="bless__p" id="blessLine1"></p>
+      <p class="bless__p bless__p--multi" id="blessLine2"></p>
+      <p class="bless__p" id="blessLine3"></p>
+      <p class="bless__soon" id="blessSoon"></p>
+      <button type="button" class="btn btn--secondary" id="btnBlessBack"></button>
+      <button type="button" class="btn" id="btnBlessGo"></button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定檔（網站設定、規格鎖定的蛋款與成就、文案、素材路徑） -->
+<script src="config/site.js"></script>
+<script src="config/eggs.js"></script>
+<script src="config/achievements.js"></script>
+<script src="config/texts.js"></script>
+<script src="config/assets.js"></script>
+<!-- 遊戲程式 -->
+<script src="scripts/rules.js"></script>
+<script src="scripts/records.js"></script>
+<script src="scripts/storage.js"></script>
+<script src="scripts/game.js"></script>
+<script src="scripts/audio.js"></script>
+<script src="scripts/session.js"></script>
+<script src="scripts/ui-collection.js"></script>
+<script src="scripts/ui.js"></script>
+<script src="scripts/main.js"></script>
+<!-- DEV-ONLY:START（開發版專用；正式版會整段移除） -->
+<script src="dev/golden-spec.js"></script>
+<script src="dev/test-kit.js"></script>
+<script src="dev/dev-tools.js"></script>
+<!-- DEV-ONLY:END -->
+</body>
+</html>

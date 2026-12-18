@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" role="img" aria-label="裂開蛋殼"><title>裂開蛋殼</title>
+<g fill="#FFFEF9" stroke="#403D35" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M319 549 L347 567 L372 537 L401 568 L430 538 L451 569 L475 547 C475 623 449 694 398 697 C347 698 318 632 319 549 Z"/>
+ <path d="M725 547 L749 569 L770 538 L799 568 L828 537 L853 567 L881 549 C882 632 853 698 802 697 C751 694 725 623 725 547 Z"/>
+ </g>
+ <g fill="none" stroke="#E8D9BD" stroke-width="12" stroke-linecap="round"><path d="M345 606 Q352 646 375 662"/><path d="M855 606 Q848 646 825 662"/></g>
+</svg>

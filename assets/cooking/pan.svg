@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" role="img" aria-label="平底鍋"><title>平底鍋</title>
+<g transform="translate(600 600) rotate(-34)">
+ <path d="M399 -54 H598 C632 -54 652 -34 652 0 C652 34 632 54 598 54 H399 Z M605 -17 A17 17 0 1 0 605 17 A17 17 0 1 0 605 -17 Z" fill="#D77A5B" fill-rule="evenodd" stroke="#403D35" stroke-width="13" stroke-linejoin="round"/>
+ <path d="M383 -47 H465 V47 H383Z" fill="#77736A" stroke="#403D35" stroke-width="10"/>
+ </g>
+ <circle cx="600" cy="600" r="435" fill="#77736A" stroke="#403D35" stroke-width="13"/>
+ <circle cx="600" cy="600" r="393" fill="#4B4842" stroke="#403D35" stroke-width="9"/>
+ <circle cx="600" cy="600" r="367" fill="#57534C"/>
+ <g transform="translate(600 600) rotate(-34)" fill="#BCB5A6" stroke="#403D35" stroke-width="4"><circle cx="400" cy="-19" r="9"/><circle cx="400" cy="19" r="9"/></g>
+</svg>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>煎持10秒｜自動測試頁（開發版）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #FFF6E0; color: #4A3828; font: 16px/1.6 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { color: #6B5844; margin: 0 0 12px; }
+  .banner { padding: 16px 20px; border: 3px solid #4A3828; border-radius: 14px; font-size: 1.4rem; font-weight: 700; background: #fff; }
+  .banner.ok { background: #D9F2D0; border-color: #2E7D32; }
+  .banner.bad { background: #FFD9D4; border-color: #C62828; }
+  .banner small { display: block; margin-top: 4px; font-size: 0.95rem; font-weight: 400; }
+  .note { margin: 12px 0; padding: 10px 14px; border: 2px solid #E8DCC0; border-radius: 10px; background: #fff; font-size: 0.95rem; }
+  h2 { font-size: 1.1rem; margin: 20px 0 6px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.92rem; }
+  th, td { padding: 6px 8px; border: 1px solid #E8DCC0; text-align: left; vertical-align: top; }
+  th { background: #FFEFC4; }
+  td.st { width: 3.5em; font-weight: 700; white-space: nowrap; }
+  tr.pass td.st { color: #2E7D32; } tr.fail td.st { color: #C62828; } tr.fail { background: #FFF0EE; } tr.skip td.st { color: #8A7A66; }
+  td.id { width: 4.2em; white-space: nowrap; } td.s1 { width: 6.5em; }
+  .detail { color: #6B5844; font-size: 0.85rem; }
+  button { font: inherit; padding: 10px 16px; border: 3px solid #4A3828; border-radius: 12px; background: #FFB400; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  textarea { width: 100%; height: 120px; margin-top: 8px; font: 0.85rem/1.4 monospace; }
+  .fatal { padding: 16px; border: 3px solid #C62828; border-radius: 12px; background: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>煎持10秒｜自動測試頁</h1>
+  <p class="sub">v0.2.1 開發版・只在開發版提供，正式版不會包含</p>
+
+  <div id="banner" class="banner">測試執行中…</div>
+
+  <div class="note">
+    這一頁測的是「規格文字、秒數規則、單局流程（按下「下鍋！」就開始計時）與時間競爭、個人紀錄與十項成就、本機儲存、結算閘門、多分頁與重設」——用<strong>假時鐘</strong>快轉，所以 30 秒的情境一瞬間就跑完，不需要等待。<br>
+    畫面外觀、手感、手機實機（切換 App、下拉重新整理等）<strong>無法在這一頁測</strong>，請照 <code>docs/TEST_CHECKLIST.md</code> 手動驗收。
+  </div>
+
+  <div id="out"></div>
+
+  <button type="button" id="btnCopy" hidden>複製測試結果</button>
+  <textarea id="copyArea" hidden readonly aria-label="測試結果文字"></textarea>
+</div>
+
+<!-- 設定與規則（與正式遊戲使用同一批檔案） -->
+<script src="../config/site.js"></script>
+<script src="../config/eggs.js"></script>
+<script src="../config/achievements.js"></script>
+<script src="../config/texts.js"></script>
+<script src="../config/assets.js"></script>
+<script src="../scripts/rules.js"></script>
+<script src="../scripts/records.js"></script>
+<script src="../scripts/storage.js"></script>
+<script src="../scripts/game.js"></script>
+<script src="../scripts/audio.js"></script>
+<script src="../scripts/session.js"></script>
+<!-- 測試專用 -->
+<script src="golden-spec.js"></script>
+<script src="test-kit.js"></script>
+<script src="tests-rules.js"></script>
+<script src="tests-game.js"></script>
+<script src="tests-records.js"></script>
+<script src="tests-storage.js"></script>
+<script src="tests-audio.js"></script>
+<script src="tests-assets.js"></script>
+<script>
+(function (w) {
+  'use strict';
+  var d = w.document, errors = [];
+  w.addEventListener('error', function (ev) {
+    var t = ev.target;
+    if (t && t.tagName === 'SCRIPT') { errors.push('檔案載入失敗：' + (t.getAttribute('src') || '')); }
+    else if (ev.message) { errors.push((ev.filename || '').split('/').pop() + ' 第 ' + ev.lineno + ' 行：' + ev.message); }
+  }, true);
+
+  function $(id) { return d.getElementById(id); }
+  function el(tag, text, cls) { var e = d.createElement(tag); if (text != null) { e.textContent = text; } if (cls) { e.className = cls; } return e; }
+
+  /* 圖片：能載入就算數；音效：能讀到長度就算數（直接雙擊開啟時也能用，不需要網路伺服器） */
+  function checkAsset(path) {
+    return new Promise(function (resolve) {
+      if (/\.(mp3|wav)$/i.test(path)) {
+        var a, done = false;
+        function fin(v) { if (!done) { done = true; resolve(v); } }
+        try {
+          a = new w.Audio(); a.preload = 'metadata';
+          a.addEventListener('loadedmetadata', function () { fin(isFinite(a.duration) && a.duration > 0); });
+          a.addEventListener('error', function () { fin(false); });
+          w.setTimeout(function () { fin(false); }, 8000);
+          a.src = '../' + path;
+        } catch (e) { fin(false); }
+        return;
+      }
+      var img = new w.Image();
+      img.onload = function () { resolve(true); };
+      img.onerror = function () { resolve(false); };
+      img.src = '../' + path;
+    });
+  }
+
+  function fatal(lines) {
+    var b = $('banner'); b.className = 'banner bad'; b.textContent = '測試頁無法執行';
+    var box = el('div', null, 'fatal');
+    box.appendChild(el('p', '測試需要的檔案沒有正常載入，可能是檔案被刪除或內容有語法錯誤。請把同名檔案從備份或原始 ZIP 複製回來，再重新整理：'));
+    var pre = el('pre', lines.join('\n')); box.appendChild(pre);
+    $('out').appendChild(box);
+  }
+
+  function render(res) {
+    var c = res.counts, banner = $('banner'), out = $('out'), i, groups = {}, order = [];
+    var ok = (c.fail === 0 && c.total > 0);
+    banner.className = 'banner ' + (ok ? 'ok' : 'bad');
+    banner.textContent = '';
+    banner.appendChild(d.createTextNode(ok ? '全部通過（' + c.pass + '／' + c.total + '）' : '有 ' + c.fail + ' 項失敗（通過 ' + c.pass + '／' + c.total + '）'));
+    banner.appendChild(el('small', '通過 ' + c.pass + '・失敗 ' + c.fail + '・略過 ' + c.skip + '・共 ' + c.total + ' 項。含 0.00–30.00 共 3,001 個值的全值掃描、規格原文逐字對照、單局流程與時間競爭情境、20,000 局隨機長跑模擬、兩個分頁交錯寫入與重設情境。'));
+
+    for (i = 0; i < res.results.length; i++) {
+      var r = res.results[i];
+      if (!groups[r.group]) { groups[r.group] = []; order.push(r.group); }
+      groups[r.group].push(r);
+    }
+    order.forEach(function (g) {
+      out.appendChild(el('h2', g));
+      var t = d.createElement('table');
+      var head = d.createElement('tr');
+      ['結果', '編號', '對應清單', '測試內容'].forEach(function (h) { head.appendChild(el('th', h)); });
+      t.appendChild(head);
+      groups[g].forEach(function (r) {
+        var tr = d.createElement('tr'); tr.className = r.status;
+        tr.appendChild(el('td', r.status === 'pass' ? '通過' : (r.status === 'fail' ? '失敗' : '略過'), 'st'));
+        tr.appendChild(el('td', r.id, 'id'));
+        tr.appendChild(el('td', [r.s1, r.v11].filter(function (x) { return x; }).join(' '), 's1'));
+        var td = d.createElement('td'); td.appendChild(d.createTextNode(r.name));
+        if (r.detail) { td.appendChild(d.createElement('br')); td.appendChild(el('span', r.detail, 'detail')); }
+        tr.appendChild(td); t.appendChild(tr);
+      });
+      out.appendChild(t);
+    });
+
+    var lines = ['煎持10秒 自動測試結果（' + (JC.config.site.version) + '）', '通過 ' + c.pass + '／' + c.total + '，失敗 ' + c.fail + '，略過 ' + c.skip, '瀏覽器：' + w.navigator.userAgent, ''];
+    res.results.forEach(function (r) { lines.push((r.status === 'pass' ? '[通過] ' : (r.status === 'fail' ? '[失敗] ' : '[略過] ')) + r.id + ' ' + r.name + (r.detail && r.status !== 'pass' ? ' → ' + r.detail : '')); });
+    var btn = $('btnCopy'), area = $('copyArea');
+    area.value = lines.join('\n');
+    btn.hidden = false;
+    btn.addEventListener('click', function () {
+      area.hidden = false; area.focus(); area.select();
+      try { if (w.navigator.clipboard && w.navigator.clipboard.writeText) { w.navigator.clipboard.writeText(area.value); } else { d.execCommand('copy'); } } catch (e) { /* 手動複製 */ }
+      btn.textContent = '已選取，請按 Ctrl+C（或 ⌘C）複製';
+    });
+    w.__testResults = res;     /* 供自動化檢查讀取 */
+  }
+
+  function start() {
+    var JC = w.JC;
+    var need = ['config/site.js', 'config/eggs.js', 'config/achievements.js', 'config/texts.js', 'config/assets.js', 'scripts/rules.js', 'scripts/game.js', 'scripts/audio.js', 'dev/golden-spec.js', 'dev/test-kit.js', 'dev/tests-rules.js', 'dev/tests-game.js', 'dev/tests-audio.js', 'dev/tests-assets.js'];
+    var missing = [];
+    need.forEach(function (n) { if (!JC || !JC.loaded || !JC.loaded[n]) { missing.push('沒有正常載入：' + n); } });
+    if (missing.length || typeof w.Promise !== 'function') {
+      fatal(missing.concat(errors).concat(typeof w.Promise !== 'function' ? ['這個瀏覽器太舊，不支援測試頁所需的功能（Promise）'] : []));
+      return;
+    }
+    JC.tests.run({ browser: true, checkAsset: checkAsset }).then(render, function (e) { fatal(['測試執行時發生錯誤：' + (e && e.message)]); });
+  }
+  if (d.readyState === 'loading') { d.addEventListener('DOMContentLoaded', start); } else { start(); }
+})(window);
+</script>
+</body>
+</html>
